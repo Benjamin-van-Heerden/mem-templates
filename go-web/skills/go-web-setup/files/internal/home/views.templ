@@ -1,0 +1,27 @@
+package home
+
+import (
+	"app/assets"
+	"app/internal/auth"
+	"app/internal/ui"
+	"app/internal/ui/components/button"
+)
+
+templ Page() {
+	@ui.Site("Welcome") {
+		<div class="flex max-w-xl flex-col items-center gap-6 text-center">
+			<img src={ assets.URL("img/logo.svg") } alt="" class="size-16"/>
+			<h1 class="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">{ ui.AppName }</h1>
+			<p class="text-lg text-muted-foreground">A one- or two-sentence description of what this app does and who it is for.</p>
+			if auth.UserFrom(ctx) != nil {
+				@button.Button(button.Props{Href: "/dashboard", Size: button.SizeLg}) {
+					Open the app
+				}
+			} else {
+				@button.Button(button.Props{Href: "/login", Size: button.SizeLg}) {
+					Sign in
+				}
+			}
+		</div>
+	}
+}

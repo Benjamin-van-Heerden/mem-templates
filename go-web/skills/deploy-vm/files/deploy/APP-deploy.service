@@ -1,0 +1,10 @@
+# /etc/systemd/system/APP-deploy.service: one run of the deploy agent (deploy/pull.sh).
+[Unit]
+Description=Install the latest APP release
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=APP=APP
+ExecStart=/opt/APP/pull.sh

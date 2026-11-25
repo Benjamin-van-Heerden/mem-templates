@@ -1,0 +1,157 @@
+package notes
+
+import (
+	"strconv"
+
+	"app/internal/ui"
+	"app/internal/ui/components/button"
+	"app/internal/ui/components/card"
+	"app/internal/ui/components/empty"
+	"app/internal/ui/components/field"
+	"app/internal/ui/components/icon"
+	"app/internal/ui/components/input"
+	"app/internal/ui/components/table"
+	"app/internal/ui/components/textarea"
+)
+
+templ Page(d listData, f Form) {
+	@ui.App("Notes") {
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+			<div class="flex min-w-0 flex-col gap-3">
+				@ui.Search(d.Query, path, region, "Search notes")
+				@Table(d)
+			</div>
+			@card.Card(card.Props{Class: "self-start"}) {
+				@card.Header() {
+					@card.Title() {
+						New note
+					}
+				}
+				@card.Content() {
+					@NewNoteForm(f)
+				}
+			}
+		</div>
+	}
+}
+
+// Table is the region that search, sorting and paging replace.
+templ Table(d listData) {
+	@ui.Region(region) {
+		if d.Total == 0 {
+			@empty.Empty(empty.Props{Class: "border"}) {
+				@empty.Header() {
+					@empty.Title() {
+						if d.Query.Search != "" {
+							No notes match “{ d.Query.Search }”
+						} else {
+							No notes yet
+						}
+					}
+					@empty.Description() {
+						Notes you add appear here.
+					}
+				}
+			}
+		} else {
+			<div class="overflow-x-auto rounded-xl border bg-card">
+				@table.Table() {
+					@table.Header() {
+						@table.Row() {
+							@table.Head() {
+								@ui.SortHeader(d.Query, path, region, "title", "Title")
+							}
+							@table.Head(table.HeadProps{Class: "hidden sm:table-cell"}) {
+								@ui.SortHeader(d.Query, path, region, "created", "Created")
+							}
+							@table.Head(table.HeadProps{Class: "w-12"}) {
+								<span class="sr-only">Actions</span>
+							}
+						}
+					}
+					@table.Body() {
+						for _, n := range d.Rows {
+							@table.Row() {
+								@table.Cell(table.CellProps{Class: "max-w-0 w-full"}) {
+									<div class="truncate font-medium">{ n.Title }</div>
+									if n.Body != "" {
+										<div class="truncate text-muted-foreground">{ n.Body }</div>
+									}
+									<div class="text-xs text-muted-foreground sm:hidden">{ n.CreatedAt.Format("2 Jan 2006 15:04") }</div>
+								}
+								@table.Cell(table.CellProps{Class: "hidden whitespace-nowrap text-muted-foreground sm:table-cell"}) {
+									{ n.CreatedAt.Format("2 Jan 2006 15:04") }
+								}
+								@table.Cell() {
+									@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIconSm, Attributes: templ.Attributes{
+										"hx-delete":  "/notes/" + strconv.FormatInt(n.ID, 10),
+										"hx-confirm": "Delete “" + n.Title + "”?",
+										"hx-target":  "closest tr",
+										"hx-swap":    "delete",
+										"aria-label": "Delete " + n.Title,
+									}}) {
+										@icon.Trash2(icon.Props{Attributes: templ.Attributes{"aria-hidden": "true"}})
+									}
+								}
+							}
+						}
+					}
+				}
+			</div>
+			@ui.Pager(d.Query, path, region, d.Total)
+		}
+	}
+}
+
+// tableUpdate replaces the table region alongside the main swap.
+templ tableUpdate(d listData) {
+	<hx-partial hx-target={ "#" + region } hx-swap="outerHTML">
+		@Table(d)
+	</hx-partial>
+}
+
+// NewNoteForm posts with htmx and swaps itself: with errors (422) or blank after success.
+templ NewNoteForm(f Form) {
+	<form id="new-note" method="post" action="/notes" hx-post="/notes" hx-target="this" hx-swap="outerHTML" hx-disable="find button" class="flex flex-col gap-4">
+		@field.Field(field.Props{Attributes: invalid(f, "title")}) {
+			@field.Label(field.LabelProps{For: "title"}) {
+				Title
+			}
+			@input.Input(input.Props{ID: "title", Name: "title", Value: f.Title, Required: true, Attributes: ariaInvalid(f, "title")})
+			if msg := f.Errors["title"]; msg != "" {
+				@field.Error() {
+					{ msg }
+				}
+			}
+		}
+		@field.Field(field.Props{Attributes: invalid(f, "body")}) {
+			@field.Label(field.LabelProps{For: "body"}) {
+				Note
+			}
+			@textarea.Textarea(textarea.Props{ID: "body", Name: "body", Value: f.Body, Rows: 4, Attributes: ariaInvalid(f, "body")})
+			if msg := f.Errors["body"]; msg != "" {
+				@field.Error() {
+					{ msg }
+				}
+			}
+		}
+		@button.Button(button.Props{Type: button.TypeSubmit}) {
+			@icon.Plus(icon.Props{Attributes: templ.Attributes{"aria-hidden": "true", "data-icon": "inline-start"}})
+			Add note
+		}
+	</form>
+}
+
+func invalid(f Form, name string) templ.Attributes {
+	if f.Errors[name] != "" {
+		return templ.Attributes{"data-invalid": true}
+	}
+	return nil
+}
+
+func ariaInvalid(f Form, name string) templ.Attributes {
+	if f.Errors[name] != "" {
+		return templ.Attributes{"aria-invalid": "true"}
+	}
+	return nil
+}

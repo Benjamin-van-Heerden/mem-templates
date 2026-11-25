@@ -1,0 +1,30 @@
+# /etc/systemd/system/APP.service: the app, behind Caddy on 127.0.0.1:8080. Replace APP with the app's name.
+[Unit]
+Description=APP web app
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/APP/current/app
+EnvironmentFile=/etc/APP/env
+Restart=on-failure
+RestartSec=2
+DynamicUser=yes
+StateDirectory=APP
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,1 @@
+Every route that touches user data is registered with `s.perm(<permission>, …)` in `internal/server/routes.go`, and handlers take the user from `auth.UserFrom(ctx)`, never from ids the client sends. Check permissions (`auth.Can`, `RequirePermission`), never role names. Nothing changes state on GET: cross-origin protection only guards POST, PUT, PATCH and DELETE.

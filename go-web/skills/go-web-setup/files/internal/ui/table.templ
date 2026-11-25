@@ -1,0 +1,100 @@
+package ui
+
+import (
+	"strconv"
+
+	"app/internal/ui/components/icon"
+	"app/internal/ui/components/pagination"
+	"app/internal/web"
+)
+
+// Region is the part of a table page that sorting, searching and paging replace: the table and its pager. Its id is
+// the target of every link inside it; the handler renders only the region for htmx partial requests.
+templ Region(id string) {
+	<div id={ id } class="flex flex-col gap-3">
+		{ children... }
+	</div>
+}
+
+// tableLink makes a link that loads href into the region id and puts the new state in the address bar. It is a real
+// link too, so it works without JavaScript and opens in a new tab.
+func tableLink(href, id string) templ.Attributes {
+	return templ.Attributes{"href": href, "hx-get": href, "hx-target": "#" + id, "hx-swap": "outerHTML", "hx-push-url": "true"}
+}
+
+// SortHeader is a column header that sorts the table by key, toggling the direction on a second click.
+templ SortHeader(q web.TableQuery, path, region, key, label string) {
+	<a class="inline-flex items-center gap-1 hover:text-foreground" { tableLink(q.WithSort(key).URL(path), region)... }>
+		{ label }
+		if q.Sort == key && q.Descending {
+			@icon.ArrowDown(icon.Props{Size: 14, Attributes: templ.Attributes{"aria-label": "sorted descending"}})
+		} else if q.Sort == key {
+			@icon.ArrowUp(icon.Props{Size: 14, Attributes: templ.Attributes{"aria-label": "sorted ascending"}})
+		} else {
+			@icon.ArrowUpDown(icon.Props{Size: 14, Class: "opacity-40", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		}
+	</a>
+}
+
+// Search is the search box of a table: it reloads the region as the user types, keeping the sort, and replaces (not
+// pushes) the URL so each keystroke does not add a history entry. Place it outside the region.
+templ Search(q web.TableQuery, path, region, placeholder string) {
+	<form action={ templ.SafeURL(path) } method="get" class="relative w-full sm:max-w-xs" role="search">
+		@icon.Search(icon.Props{Size: 16, Class: "pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		<input type="hidden" name="sort" value={ q.Sort }/>
+		<input type="hidden" name="dir" value={ dir(q) }/>
+		for k, vs := range q.Filters {
+			for _, v := range vs {
+				<input type="hidden" name={ k } value={ v }/>
+			}
+		}
+		<input
+			type="search"
+			name="q"
+			value={ q.Search }
+			placeholder={ placeholder }
+			aria-label={ placeholder }
+			autocomplete="off"
+			class="h-9 w-full rounded-lg border border-input bg-background pr-3 pl-8 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+			hx-get={ path }
+			hx-include="closest form"
+			hx-target={ "#" + region }
+			hx-swap="outerHTML"
+			hx-trigger="input changed delay:300ms, search"
+			hx-sync="this:replace"
+			hx-replace-url="true"
+		/>
+	</form>
+}
+
+// Pager shows the page position and previous/next links.
+templ Pager(q web.TableQuery, path, region string, total int64) {
+	if pages := q.Pages(total); pages > 1 {
+		<div class="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+			<span>Page { strconv.Itoa(q.Page) } of { strconv.Itoa(pages) } · { strconv.FormatInt(total, 10) } rows</span>
+			@pagination.Pagination(pagination.Props{Class: "mx-0 w-auto"}) {
+				@pagination.Content() {
+					@pagination.Item() {
+						@pagination.Previous(pagination.PreviousProps{Href: q.WithPage(q.Page - 1).URL(path), Disabled: q.Page <= 1, Attributes: hxPage(q.WithPage(q.Page-1).URL(path), region)})
+					}
+					@pagination.Item() {
+						@pagination.Next(pagination.NextProps{Href: q.WithPage(q.Page + 1).URL(path), Disabled: q.Page >= pages, Attributes: hxPage(q.WithPage(q.Page+1).URL(path), region)})
+					}
+				}
+			}
+		</div>
+	}
+}
+
+func hxPage(href, region string) templ.Attributes {
+	a := tableLink(href, region)
+	delete(a, "href")
+	return a
+}
+
+func dir(q web.TableQuery) string {
+	if q.Descending {
+		return "desc"
+	}
+	return "asc"
+}

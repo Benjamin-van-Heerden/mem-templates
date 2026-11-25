@@ -1,0 +1,1 @@
+description = "Go web app: net/http, templ, htmx 4, Tailwind with shadcn-templ, Postgres through pgx and sqlc, goose migrations, its own auth with roles, one static binary deployed to a Linux server"

@@ -1,0 +1,1 @@
+Handlers have the `web.HandlerFunc` shape and return errors: `web.NotFound`, `web.Forbidden`, `web.BadRequest` for the user to see, anything else becomes a logged 500. Never call `http.Error` or write error pages by hand. A form the user can correct is re-rendered with its messages and status 422.

@@ -1,0 +1,9 @@
+# /etc/caddy/Caddyfile (or an imported snippet). Caddy terminates TLS and proxies to the app on the same machine.
+# lb_try_duration holds requests for up to 5 s while the app restarts after a deploy, so nobody sees an error.
+app.example.com {
+	# Inside a corporate network: `tls internal`, or the company CA's certificate with `tls /path/cert.pem /path/key.pem`.
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		lb_try_duration 5s
+	}
+}

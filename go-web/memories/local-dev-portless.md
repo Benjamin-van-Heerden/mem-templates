@@ -1,0 +1,3 @@
+Run the app with `mise run dev`, which serves it through portless at this checkout's URL (`npx -y portless@0.18.1 get <repository folder name>`; a Git worktree gets `<branch>.` in front), and point browsers and `mise run smoke` there. Never hard-code a port: in development the app takes its URL from `PORTLESS_URL`, and `PORTLESS=0 mise run dev` serves at http://localhost:7331 instead.
+
+To show the app in the Claude desktop app's browser pane, run `mise run dev` in the background unless it is already running, then call the preview tool's `preview_start` with only `url`, set to the checkout's portless URL (or http://localhost:7331 with PORTLESS=0). Never create a `.claude/launch.json` for it.

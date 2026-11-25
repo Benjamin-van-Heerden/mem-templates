@@ -1,0 +1,61 @@
+#!/bin/sh
+# Checks a go-web project at every `mem onboard`: the Go versions in mise.toml and go.mod agree, every .templ file
+# has its generated code, .env has every key in .env.example, and the vendored browser files exist. It
+# reads files only (no go, mise or network calls), so it stays fast. One status line; ⚠️ lines only for problems.
+
+if [ ! -f go.mod ]; then
+	echo "No go.mod yet; the go-web setup creates it."
+	exit 0
+fi
+
+warnings=""
+warn() {
+	warnings="$warnings
+⚠️ $1"
+}
+
+mise_go=$(sed -n 's/^[[:space:]]*go[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' mise.toml 2>/dev/null | head -n 1)
+mod_go=$(sed -n 's/^go[[:space:]]\{1,\}\([0-9][0-9.]*\).*/\1/p' go.mod | head -n 1)
+if [ -n "$mise_go" ] && [ -n "$mod_go" ] && [ "$mise_go" != "$mod_go" ]; then
+	warn "mise.toml pins Go $mise_go but go.mod says $mod_go. Make them equal (see the go skill: Go versions and modernising)."
+fi
+
+# templ rewrites a generated file only when its content changes, so file times cannot show staleness; `mise run
+# lint` and CI check that (templ generate -check). This only catches generated files that were never made.
+ungenerated=0
+for src in $(find . -name '*.templ' -not -path './.git/*' -not -path './node_modules/*' 2>/dev/null); do
+	[ -f "${src%.templ}_templ.go" ] || ungenerated=$((ungenerated + 1))
+done
+if [ "$ungenerated" -gt 0 ]; then
+	warn "$ungenerated templ file(s) have no generated code. Run \`mise run gen\` and commit the results."
+fi
+
+if [ -f .env.example ]; then
+	if [ ! -f .env ]; then
+		warn ".env is missing. Copy .env.example to .env and fill it in (go-web setup, step 3)."
+	else
+		missing=""
+		for key in $(sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' .env.example); do
+			grep -q "^$key=" .env || missing="$missing $key"
+		done
+		if [ -n "$missing" ]; then
+			warn ".env lacks$missing from .env.example. Add them (the config skill says what each is)."
+		fi
+	fi
+fi
+
+if [ -f assets/vendor/SOURCES ]; then
+	absent=""
+	for file in $(awk '!/^#/ && NF >= 3 { print $2 }' assets/vendor/SOURCES); do
+		[ -f "assets/vendor/$file" ] || absent="$absent $file"
+	done
+	if [ -n "$absent" ]; then
+		warn "assets/vendor lacks$absent. Run \`mise run vendor\` and commit the files."
+	fi
+fi
+
+if [ -z "$warnings" ]; then
+	echo "go-web: Go ${mod_go:-?}, generated code and settings in step."
+else
+	echo "go-web: needs attention:$warnings"
+fi

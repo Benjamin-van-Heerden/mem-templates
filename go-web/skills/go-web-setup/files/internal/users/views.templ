@@ -1,0 +1,228 @@
+package users
+
+import (
+	"slices"
+
+	"app/internal/auth"
+	"app/internal/db"
+	"app/internal/ui"
+	"app/internal/ui/components/badge"
+	"app/internal/ui/components/button"
+	"app/internal/ui/components/card"
+	"app/internal/ui/components/dialog"
+	"app/internal/ui/components/field"
+	"app/internal/ui/components/input"
+	"app/internal/ui/components/table"
+)
+
+type templComponent = templ.Component
+
+templ Page(rows []db.ListUsersRow, f Form) {
+	@ui.App("Users") {
+		<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+			@Table(rows)
+			@card.Card(card.Props{Class: "self-start"}) {
+				@card.Header() {
+					@card.Title() {
+						New account
+					}
+					@card.Description() {
+						The person gets a temporary password and chooses their own at their first sign-in.
+					}
+				}
+				@card.Content() {
+					@NewUserForm(f)
+				}
+			}
+		</div>
+	}
+}
+
+templ Table(rows []db.ListUsersRow) {
+	<div id={ region } class="overflow-x-auto rounded-xl border bg-card">
+		@table.Table() {
+			@table.Header() {
+				@table.Row() {
+					@table.Head() {
+						Name
+					}
+					@table.Head(table.HeadProps{Class: "hidden md:table-cell"}) {
+						Roles
+					}
+					@table.Head(table.HeadProps{Class: "hidden sm:table-cell"}) {
+						Status
+					}
+					@table.Head(table.HeadProps{Class: "w-0"}) {
+						<span class="sr-only">Actions</span>
+					}
+				}
+			}
+			@table.Body() {
+				for _, u := range rows {
+					@row(u)
+				}
+			}
+		}
+	</div>
+}
+
+templ row(u db.ListUsersRow) {
+	{{ me := auth.UserFrom(ctx) }}
+	{{ protected := slices.Contains(u.Roles, string(auth.SuperAdmin)) }}
+	@table.Row() {
+		@table.Cell(table.CellProps{Class: "max-w-0 w-full"}) {
+			<div class="truncate font-medium">{ u.Name }</div>
+			<div class="truncate text-muted-foreground">{ u.Email }</div>
+			<div class="mt-1 flex flex-wrap gap-1 md:hidden">
+				@roleBadges(u.Roles)
+			</div>
+			<div class="mt-1 sm:hidden">
+				@status(u)
+			</div>
+		}
+		@table.Cell(table.CellProps{Class: "hidden md:table-cell"}) {
+			<div class="flex flex-wrap gap-1">
+				@roleBadges(u.Roles)
+			</div>
+		}
+		@table.Cell(table.CellProps{Class: "hidden sm:table-cell"}) {
+			@status(u)
+		}
+		@table.Cell() {
+			if !protected && u.ID != me.ID {
+				<div class="flex justify-end gap-1">
+					@rolesDialog(u)
+					@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Attributes: templ.Attributes{
+						"hx-post":    "/admin/users/" + u.ID + "/reset-password",
+						"hx-confirm": "Reset the password of " + u.Name + "? They are signed out and need the new temporary password.",
+					}}) {
+						Reset password
+					}
+					@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeSm, Class: "text-destructive", Attributes: templ.Attributes{
+						"hx-delete":  "/admin/users/" + u.ID,
+						"hx-confirm": "Delete the account of " + u.Name + "? This cannot be undone.",
+					}}) {
+						Delete
+					}
+				</div>
+			}
+		}
+	}
+}
+
+templ status(u db.ListUsersRow) {
+	if u.TemporaryPassword != nil {
+		<div class="flex items-center gap-1 text-sm">
+			<span class="text-muted-foreground">Temporary:</span>
+			<code class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{ *u.TemporaryPassword }</code>
+			@ui.CopyButton(*u.TemporaryPassword, "Copy the temporary password")
+		</div>
+	} else {
+		<span class="text-sm text-muted-foreground">Active</span>
+	}
+}
+
+templ roleBadges(roles []string) {
+	for _, r := range auth.RoleLabels {
+		if slices.Contains(roles, string(r.Role)) {
+			@badge.Badge(badge.Props{Variant: badge.VariantSecondary}) {
+				{ r.Label }
+			}
+		}
+	}
+}
+
+templ rolesDialog(u db.ListUsersRow) {
+	@dialog.Dialog() {
+		@button.Button(button.Props{Variant: button.VariantOutline, Size: button.SizeSm, Attributes: dialog.Trigger(ctx)}) {
+			Roles
+		}
+		@dialog.Content(dialog.ContentProps{Class: "sm:max-w-sm"}) {
+			<form hx-post={ "/admin/users/" + u.ID + "/roles" } class="flex flex-col gap-4">
+				@dialog.Header() {
+					@dialog.Title() {
+						Roles of { u.Name }
+					}
+					@dialog.Description() {
+						Without roles, the account can use the app but not manage it.
+					}
+				}
+				@roleChoices(u.Roles)
+				@dialog.Footer() {
+					@button.Button(button.Props{Variant: button.VariantOutline, Attributes: dialog.Close(ctx)}) {
+						Cancel
+					}
+					@button.Button(button.Props{Type: button.TypeSubmit}) {
+						Save
+					}
+				}
+			</form>
+		}
+	}
+}
+
+templ roleChoices(selected []string) {
+	<fieldset class="flex flex-col gap-2">
+		<legend class="mb-1 text-sm font-medium">Roles</legend>
+		for _, r := range auth.RoleLabels {
+			if auth.Assignable(r.Role) {
+				<label class="flex items-center gap-2 text-sm">
+					<input type="checkbox" name="role" value={ string(r.Role) } checked?={ slices.Contains(selected, string(r.Role)) } class="size-4 accent-primary"/>
+					{ r.Label }
+				</label>
+			}
+		}
+	</fieldset>
+}
+
+templ tableUpdate(rows []db.ListUsersRow) {
+	<hx-partial hx-target={ "#" + region } hx-swap="outerHTML">
+		@Table(rows)
+	</hx-partial>
+}
+
+templ NewUserForm(f Form) {
+	<form id="new-user" method="post" action="/admin/users" hx-post="/admin/users" hx-target="this" hx-swap="outerHTML" hx-disable="find button" class="flex flex-col gap-4">
+		@field.Field(field.Props{Attributes: invalid(f, "name")}) {
+			@field.Label(field.LabelProps{For: "name"}) {
+				Name
+			}
+			@input.Input(input.Props{ID: "name", Name: "name", Value: f.Name, Required: true})
+			if msg := f.Errors["name"]; msg != "" {
+				@field.Error() {
+					{ msg }
+				}
+			}
+		}
+		@field.Field(field.Props{Attributes: invalid(f, "email")}) {
+			@field.Label(field.LabelProps{For: "new-email"}) {
+				Email
+			}
+			@input.Input(input.Props{ID: "new-email", Name: "email", Type: "email", Value: f.Email, Required: true})
+			if msg := f.Errors["email"]; msg != "" {
+				@field.Error() {
+					{ msg }
+				}
+			}
+		}
+		@roleChoices(roleNames(f.Roles))
+		@button.Button(button.Props{Type: button.TypeSubmit}) {
+			Create account
+		}
+	</form>
+}
+
+func invalid(f Form, name string) templ.Attributes {
+	if f.Errors[name] != "" {
+		return templ.Attributes{"data-invalid": true}
+	}
+	return nil
+}
+
+func roleNames(roles []auth.Role) []string {
+	out := make([]string, len(roles))
+	for i, r := range roles {
+		out[i] = string(r)
+	}
+	return out
+}

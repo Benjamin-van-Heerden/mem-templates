@@ -1,0 +1,61 @@
+package ui
+
+import (
+	"app/internal/ui/components/card"
+	"app/internal/ui/components/icon"
+)
+
+// Stat is a headline figure: a label, the value, and an optional hint such as a period or a change.
+templ Stat(label, value, hint string) {
+	@card.Card(card.Props{Size: card.SizeSm}) {
+		@card.Header() {
+			@card.Description() {
+				{ label }
+			}
+			<div class="font-heading text-2xl font-semibold tabular-nums">{ value }</div>
+		}
+		if hint != "" {
+			@card.Content(card.ContentProps{Class: "text-xs text-muted-foreground"}) {
+				{ hint }
+			}
+		}
+	}
+}
+
+// StatGrid lays out Stat cards: one column on phones, up to four on wide screens.
+templ StatGrid() {
+	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+		{ children... }
+	</div>
+}
+
+// ChartProps describe an ECharts chart. Option is an ECharts option (https://echarts.apache.org/en/option.html) as
+// Go maps and slices; leave out colours and fonts, which come from the design tokens (--chart-1 … --chart-5,
+// --muted-foreground, --border, --font-sans) and follow light and dark mode.
+type ChartProps struct {
+	ID     string // unique on the page
+	Option map[string]any
+	Class  string // the size, e.g. "h-72"
+	Label  string // what the chart shows, for screen readers
+}
+
+// Chart renders an ECharts chart. app.js initialises it, also after htmx swaps, and redraws it when the theme
+// changes or the window resizes.
+templ Chart(p ChartProps) {
+	<div data-chart class={ "w-full", p.Class } role="img" aria-label={ p.Label }>
+		@templ.JSONScript(p.ID+"-option", p.Option)
+	</div>
+}
+
+// CopyButton copies value to the clipboard.
+templ CopyButton(value, label string) {
+	<button
+		type="button"
+		data-copy={ value }
+		aria-label={ label }
+		class="group inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+	>
+		@icon.Copy(icon.Props{Size: 14, Class: "group-data-copied:hidden", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		@icon.Check(icon.Props{Size: 14, Class: "hidden group-data-copied:block", Attributes: templ.Attributes{"aria-hidden": "true"}})
+	</button>
+}

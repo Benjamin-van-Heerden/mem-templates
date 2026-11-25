@@ -1,0 +1,36 @@
+# Checks every pull request and every push to the staging and production branches with the same mise tasks used
+# locally: generated code is current, formatting and lint pass, tests pass, and the server binary builds.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [test, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Generated code is current
+        run: |
+          mise run gen
+          git status --porcelain
+          test -z "$(git status --porcelain)" || { echo "Run mise run gen and commit the result."; exit 1; }
+      - run: mise run lint
+      - uses: actions/cache@v6
+        with:
+          path: ~/.embedded-postgres-go
+          key: embedded-postgres-${{ hashFiles('go.sum') }}
+      - run: mise run test
+      - name: Build for the server
+        run: mise run build:linux

@@ -1,0 +1,6 @@
+# <sha256> <file> <url>: pinned browser files, fetched by `mise run vendor`. Pin exact versions; npm's "latest" for
+# htmx.org is still htmx 2.
+fd25ba3fe5e44768756f23862a6daa4f928192199a121e825e882e719bc8aabd htmx.min.js https://cdn.jsdelivr.net/npm/htmx.org@4.0.2/dist/htmx.min.js
+b66b25aeb4df84e33199dc21694014d336d222cbd9deb0e5a7c14bd6aa0d0fd0 echarts.min.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js
+19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1 geist.woff2 https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5.3.0/files/geist-latin-wght-normal.woff2
+684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc geist-mono.woff2 https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5.3.0/files/geist-mono-latin-wght-normal.woff2

@@ -1,0 +1,1 @@
+The house skills (go, go-web, templ, htmx, design-system, database, auth, config, background-jobs, go-testing, deploy-vm, go-web-setup) define this project's conventions. Where general knowledge of Go, templ or htmx disagrees with them, the house skill wins; in particular this project uses htmx 4, not htmx 2.

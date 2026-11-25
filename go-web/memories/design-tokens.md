@@ -1,0 +1,1 @@
+Style only with the design tokens in `assets/css/app.css` and the decisions in `.mem/docs/design.md`: no raw colours, arbitrary Tailwind values or one-off sizes in our templates. Signed-in pages are built from shadcn-templ components inside `ui.App`; public pages use `ui.Site` and may add bespoke markup on the same tokens.

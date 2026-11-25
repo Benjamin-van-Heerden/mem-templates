@@ -1,0 +1,138 @@
+package account
+
+import (
+	"strconv"
+
+	"app/assets"
+	"app/internal/auth"
+	"app/internal/ui"
+	"app/internal/ui/components/alert"
+	"app/internal/ui/components/button"
+	"app/internal/ui/components/card"
+	"app/internal/ui/components/field"
+	"app/internal/ui/components/input"
+)
+
+templ LoginPage(f LoginForm) {
+	@ui.Site("Sign in") {
+		<div class="w-full max-w-sm">
+			<img src={ assets.URL("img/logo.svg") } alt="" class="mx-auto mb-6 size-12"/>
+			@card.Card() {
+				if f.Temporary == "" {
+					@card.Header() {
+						@card.Title() {
+							Sign in
+						}
+						@card.Description() {
+							Use the email and password your administrator gave you.
+						}
+					}
+					@card.Content() {
+						<form method="post" action="/login" class="flex flex-col gap-4">
+							<input type="hidden" name="next" value={ f.Next }/>
+							@formError(f.Error)
+							@field.Field() {
+								@field.Label(field.LabelProps{For: "email"}) {
+									Email
+								}
+								@input.Input(input.Props{ID: "email", Name: "email", Type: "email", Value: f.Email, Required: true, Attributes: templ.Attributes{"autocomplete": "username", "autofocus": f.Email == ""}})
+							}
+							@field.Field() {
+								@field.Label(field.LabelProps{For: "password"}) {
+									Password
+								}
+								@input.Input(input.Props{ID: "password", Name: "password", Type: "password", Required: true, Attributes: templ.Attributes{"autocomplete": "current-password", "autofocus": f.Email != ""}})
+							}
+							@button.Button(button.Props{Type: button.TypeSubmit, Class: "w-full"}) {
+								Sign in
+							}
+						</form>
+					}
+				} else {
+					@card.Header() {
+						@card.Title() {
+							Choose your password
+						}
+						@card.Description() {
+							You signed in with a temporary password. Choose your own to continue; it needs at least { strconv.Itoa(auth.MinPasswordLength) } characters.
+						}
+					}
+					@card.Content() {
+						<form method="post" action="/login/new-password" class="flex flex-col gap-4">
+							<input type="hidden" name="next" value={ f.Next }/>
+							<input type="hidden" name="email" value={ f.Email }/>
+							<input type="hidden" name="temporary" value={ f.Temporary }/>
+							@formError(f.Error)
+							@field.Field() {
+								@field.Label(field.LabelProps{For: "password"}) {
+									New password
+								}
+								@input.Input(input.Props{ID: "password", Name: "password", Type: "password", Required: true, Attributes: templ.Attributes{"autocomplete": "new-password", "minlength": strconv.Itoa(auth.MinPasswordLength), "autofocus": true}})
+							}
+							@field.Field() {
+								@field.Label(field.LabelProps{For: "confirm"}) {
+									Repeat it
+								}
+								@input.Input(input.Props{ID: "confirm", Name: "confirm", Type: "password", Required: true, Attributes: templ.Attributes{"autocomplete": "new-password"}})
+							}
+							@button.Button(button.Props{Type: button.TypeSubmit, Class: "w-full"}) {
+								Set password and continue
+							}
+						</form>
+					}
+				}
+			}
+		</div>
+	}
+}
+
+templ PasswordPage(f PasswordForm) {
+	@ui.App("Change password") {
+		@card.Card(card.Props{Class: "max-w-md"}) {
+			@card.Header() {
+				@card.Title() {
+					Change your password
+				}
+				@card.Description() {
+					At least { strconv.Itoa(auth.MinPasswordLength) } characters. Your other devices are signed out.
+				}
+			}
+			@card.Content() {
+				<form method="post" action="/account/password" class="flex flex-col gap-4">
+					@formError(f.Error)
+					@field.Field() {
+						@field.Label(field.LabelProps{For: "current"}) {
+							Current password
+						}
+						@input.Input(input.Props{ID: "current", Name: "current", Type: "password", Required: true, Attributes: templ.Attributes{"autocomplete": "current-password"}})
+					}
+					@field.Field() {
+						@field.Label(field.LabelProps{For: "password"}) {
+							New password
+						}
+						@input.Input(input.Props{ID: "password", Name: "password", Type: "password", Required: true, Attributes: templ.Attributes{"autocomplete": "new-password", "minlength": strconv.Itoa(auth.MinPasswordLength)}})
+					}
+					@field.Field() {
+						@field.Label(field.LabelProps{For: "confirm"}) {
+							Repeat the new password
+						}
+						@input.Input(input.Props{ID: "confirm", Name: "confirm", Type: "password", Required: true, Attributes: templ.Attributes{"autocomplete": "new-password"}})
+					}
+					@button.Button(button.Props{Type: button.TypeSubmit}) {
+						Change password
+					}
+				</form>
+			}
+		}
+	}
+}
+
+templ formError(message string) {
+	if message != "" {
+		@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+			@alert.Description() {
+				{ message }
+			}
+		}
+	}
+}

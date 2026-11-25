@@ -1,0 +1,1 @@
+This project uses htmx 4.0, whose names and defaults differ from htmx 2: attributes are not inherited unless written `name:inherited`, 4xx and 5xx responses are swapped, fragments are chosen by `HX-Request-Type: partial` (`web.IsPartial`), events are `htmx:after:swap` style, and `hx-on` is not used (the CSP forbids eval). Read the `htmx` skill before writing htmx attributes.

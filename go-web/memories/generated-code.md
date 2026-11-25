@@ -1,0 +1,1 @@
+Never edit generated files: `*_templ.go`, sqlc's output in `internal/db` (`models.go`, `queries.go`, `*.sql.go`), `assets/css/output.css`, the component bundle in `assets/js/`, or shadcn-templ's components in `internal/ui/components` (change those through their variants or with its CLI). Change the source and run `mise run gen`; CI fails when generated code is stale.

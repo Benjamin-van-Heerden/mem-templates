@@ -1,0 +1,1 @@
+Read settings only through `config.Config` (internal/config), never `os.Getenv`. A new variable goes into the struct with its tags and into `.env.example` first; secrets use the `config.Secret` type so they never print.

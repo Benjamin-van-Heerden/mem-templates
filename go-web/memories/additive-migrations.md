@@ -1,0 +1,1 @@
+Schema changes are goose migrations in `internal/db/migrations` (`mise run db:new <name>`), applied by the app at every start, and must be additive: the previous release must still run on the new schema, so a rename or drop takes two releases. Never edit a migration that has been released.

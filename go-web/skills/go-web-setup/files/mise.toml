@@ -1,0 +1,83 @@
+# Tools and tasks for this project: `mise install` once, then `mise run <task>` (`mise tasks` lists them).
+# templ and shadcn-templ are Go tools pinned in go.mod and run with `go tool`; goose runs inside the app.
+
+[tools]
+go = "1.27.4"
+"aqua:tailwindlabs/tailwindcss" = "4.3.5"
+"aqua:sqlc-dev/sqlc" = "1.31.1"
+"aqua:golangci/golangci-lint" = "2.15.0"
+
+[env]
+# Development settings; production reads its environment from systemd instead (see the deploy-vm skill).
+_.file = ".env"
+
+[tasks.dev]
+description = "Run the app with live reload at this checkout's portless URL (PORTLESS=0: at http://localhost:7331)"
+run = '''
+if [ "${PORTLESS:-1}" = 0 ]; then
+  exec sh scripts/dev.sh
+fi
+exec npx -y portless@0.18.1 run sh scripts/dev.sh
+'''
+
+[tasks.gen]
+description = "Generate templ, sqlc, component JS and CSS"
+run = [
+  "go tool templ generate",
+  "sqlc generate",
+  "go tool shadcn-templ bundle --silent",
+  "tailwindcss -i assets/css/app.css -o assets/css/output.css --minify",
+]
+
+[tasks.test]
+description = "Run every test (Postgres tests start an embedded Postgres)"
+run = "go test ./..."
+
+[tasks.fmt]
+description = "Format Go and templ files"
+run = ["go tool templ fmt .", "golangci-lint fmt"]
+
+[tasks.lint]
+description = "Check formatting, generated code and lint rules"
+run = [
+  "go tool templ fmt -fail .",
+  "go tool templ generate -check",
+  "go vet ./...",
+  "golangci-lint run",
+]
+
+[tasks.build]
+description = "Build bin/app for this machine"
+depends = ["gen"]
+run = 'CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o bin/app ./cmd/app'
+
+[tasks."build:linux"]
+description = "Build bin/app-linux-amd64, a static binary for the server"
+depends = ["gen"]
+run = 'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o bin/app-linux-amd64 ./cmd/app'
+
+[tasks.smoke]
+description = "Check a running app end to end: mise run smoke [url] (default: this checkout's dev URL)"
+run = '''
+url="${usage_url:-}"
+[ -n "$url" ] || url="$(npx -y portless@0.18.1 get "$(basename "$(git rev-parse --show-toplevel)")" 2>/dev/null || echo "$APP_URL")"
+go run ./cmd/app smoke "$url"
+'''
+usage = 'arg "[url]"'
+
+[tasks."db:init"]
+description = "Create this app's database login and database (uses DATABASE_ADMIN_URL)"
+run = "go run ./cmd/app db-init"
+
+[tasks."db:migrate"]
+description = "Apply pending migrations (the app also does this at every start)"
+run = "go run ./cmd/app migrate"
+
+[tasks."db:new"]
+description = "Create a migration: mise run db:new <name>"
+usage = 'arg "<name>"'
+run = "go run ./cmd/app new-migration \"$usage_name\""
+
+[tasks.vendor]
+description = "Download the pinned browser files in assets/vendor/SOURCES and check their checksums"
+run = "sh scripts/vendor.sh"

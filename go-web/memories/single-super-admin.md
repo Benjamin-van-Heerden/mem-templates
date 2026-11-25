@@ -1,0 +1,1 @@
+There is exactly one super admin, owned by the `SUPER_ADMIN_*` variables and synced at every start; never change it through the app or the database, and never assign the `super_admin` role. Accounts are created by admins with a temporary password, not by sign-up.

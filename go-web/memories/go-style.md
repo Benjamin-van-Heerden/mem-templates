@@ -1,0 +1,1 @@
+Write Go as the `go` skill describes: packages by feature with plain names, `ctx` as the first parameter, errors wrapped with `%w` and either returned or logged (never both), no package-level mutable state, and every goroutine owned and stopped by its context. `mise run fmt` formats; `mise run lint` (golangci-lint) must pass before a commit.

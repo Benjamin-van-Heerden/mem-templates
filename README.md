@@ -5,6 +5,7 @@ Project templates for [mem](https://github.com/Benjamin-van-Heerden/mem). Each t
 | Template | For |
 | --- | --- |
 | `nextjs-web` | Next.js 16 on Vercel: bun, Cache Components, Drizzle with Neon, better-auth, shadcn, Workflow and Cron |
+| `go-web` | Go web app on a Linux server: net/http, templ, htmx 4, shadcn-templ, Postgres with pgx, sqlc and goose, its own auth with roles, mise |
 | `tanstack-start` | TanStack Start with Drizzle, React Query and TanStack Form |
 | `python` | Python project managed with uv |
 | `rust` | Rust crate or workspace: fast iteration, a small `target/`, crate boundaries |

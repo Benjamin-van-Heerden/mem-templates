@@ -1,0 +1,30 @@
+# sqlc reads the schema from the goose migrations and generates typed Go for every query in internal/db/queries.
+# Regenerate with `mise run gen`; never edit the generated files in internal/db.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/db/queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true
+        query_parameter_limit: 1
+        output_db_file_name: queries.go
+        output_models_file_name: models.go
+        rename:
+          ip: IP
+        overrides:
+          - db_type: date
+            go_type: time.Time
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              import: time
+              type: Time
+              pointer: true
